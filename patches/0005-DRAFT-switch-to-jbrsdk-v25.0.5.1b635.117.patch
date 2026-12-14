@@ -1,0 +1,78 @@
+From 7add396f381a4a082d24eaae2a71ac7870d34dcb Mon Sep 17 00:00:00 2001
+From: Mikhail Filippov <mikhail@filippov.me>
+Date: Tue, 5 May 2026 14:58:00 +0400
+Subject: [PATCH 5/5] DRAFT switch to jbrsdk v25.0.5.1b635.117
+
+---
+ repositories.bzl | 36 ++++++++++++++++++------------------
+ 1 file changed, 18 insertions(+), 18 deletions(-)
+
+diff --git a/repositories.bzl b/repositories.bzl
+index c93644c..da44626 100644
+--- a/repositories.bzl
++++ b/repositories.bzl
+@@ -81,15 +81,15 @@ def embedded_jdk_repositories():
+     """OpenJDK distributions used to create a version of Bazel bundled with the OpenJDK."""
+     http_file(
+         name = "openjdk_linux_vanilla",
+-        integrity = "sha256-/Ho9k5a0QxNGZrnPfNlGtTLcF4H1NQxyWEmsUNFqcZg=",
+-        downloaded_file_path = "zulu-linux-vanilla.tar.gz",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-linux_x64.tar.gz",
++        integrity = "sha256-rc4tt38gaL7sJVTj1rXtaGAw+8HBKSqEy3Xmi5pjdjs=",
++        downloaded_file_path = "jbrsdk-linux-vanilla.tar.gz",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-linux-x64-b635.117.tar.gz",
+     )
+     http_file(
+         name = "openjdk_linux_aarch64_vanilla",
+-        integrity = "sha256-fww1aBPeMV26xE0aKi1hpcq51qyPLN/24yyZS+XALaE=",
+-        downloaded_file_path = "zulu-linux-aarch64-vanilla.tar.gz",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-linux_aarch64.tar.gz",
++        integrity = "sha256-xqXlhbHW8HzdtEAXwjTMkHKwIvKZuE4uzXZNzn/E+Qk=",
++        downloaded_file_path = "jbrsdk-linux-aarch64-vanilla.tar.gz",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-linux-aarch64-b635.117.tar.gz",
+     )
+     http_file(
+         name = "openjdk_linux_ppc64le_vanilla",
+@@ -111,27 +111,27 @@ def embedded_jdk_repositories():
+     )
+     http_file(
+         name = "openjdk_macos_x86_64_vanilla",
+-        integrity = "sha256-P3O3ynBCXXn7nFxpe5IkhzGhPUP/ltQbx0pWd44l6EY=",
+-        downloaded_file_path = "zulu-macos-vanilla.tar.gz",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-macosx_x64.tar.gz",
++        integrity = "sha256-fxZ93lDLFjCR2uRM9n+4guqyGy72ht9AtZXKgNsaUqs=",
++        downloaded_file_path = "jbrsdk-macos-vanilla.tar.gz",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-osx-x64-b635.117.tar.gz",
+     )
+     http_file(
+         name = "openjdk_macos_aarch64_vanilla",
+-        integrity = "sha256-JJ1WDVBwP3GufE+QyHKm6caR5iB4RXhtWxj9KNMLj6M=",
+-        downloaded_file_path = "zulu-macos-aarch64-vanilla.tar.gz",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-macosx_aarch64.tar.gz",
++        integrity = "sha256-BD3uIIEErZwzuAujzfmE8ZDP9QhK6Tdqo2f3sXcJbsU=",
++        downloaded_file_path = "jbrsdk-macos-aarch64-vanilla.tar.gz",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-osx-aarch64-b635.117.tar.gz",
+     )
+     http_file(
+         name = "openjdk_win_vanilla",
+-        integrity = "sha256-AcHEz+jA4EoipG080d3Ri525+yobCoj/2Q4KpXQghF4=",
+-        downloaded_file_path = "zulu-win-vanilla.zip",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-win_x64.zip",
++        integrity = "sha256-+OxiKqUyDjOgf8T8wXDDWY7JqFhbs18KUkL3uaLyL28=",
++        downloaded_file_path = "jbrsdk-win-vanilla.zip",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-windows-x64-b635.117.zip",
+     )
+     http_file(
+         name = "openjdk_win_arm64_vanilla",
+-        integrity = "sha256-w3d43p5LuwWqU1clGzZDDjccPtABeE83kv5M1N78790=",
+-        downloaded_file_path = "zulu-win-arm64.zip",
+-        url = "https://cdn.azul.com/zulu/bin/zulu25.38.201-ca-jdk25.0.5.1-win_aarch64.zip",
++        integrity = "sha256-+b1hT+VoQFUNc3Zzrk97E0KB3oA7ixlXX9iUNFIkwF8=",
++        downloaded_file_path = "jbrsdk-win-arm64-vanilla.zip",
++        url = "https://cache-redirector.jetbrains.com/intellij-jbr/jbrsdk-25.0.5.1-windows-aarch64-b635.117.zip",
+     )
+ 
+ def _async_profiler_repos(ctx):
+-- 
+2.53.0
+
