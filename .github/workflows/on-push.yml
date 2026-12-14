@@ -32,7 +32,7 @@ jobs:
   build:
     name: Build
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     container:
       image: ${{ matrix.docker_image }}
     needs: setup
