@@ -1,16 +1,13 @@
 name: Build
 
 on:
-  push: # Trigger the workflow on every push event
+  push:
     branches:
-      - "**" # Run on pushes to any branch
-  pull_request:
+      - "**"
   workflow_dispatch:
 
-# Prevent multiple runs for the same ref from overlapping
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   setup:
@@ -22,7 +19,7 @@ jobs:
       bazel_tag: ${{ steps.set_params.outputs.bazel_tag }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - id: set_params
         run: |
           set -e -x -u -o pipefail
@@ -35,9 +32,16 @@ jobs:
   build:
     name: Build
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     container:
       image: ${{ matrix.docker_image }}
     needs: setup
+    defaults:
+      run:
+        shell: bash
+    env:
+      BAZEL_TAG: ${{ needs.setup.outputs.bazel_tag }}
+      JB_BAZEL_LABEL: ${{ needs.setup.outputs.jb_bazel_label }}
 
     strategy:
       fail-fast: false
@@ -65,24 +69,18 @@ jobs:
             exe: .exe
             artifact_os: windows
             artifact_arch: x86_64
-          - runner: windows-latest
+          - runner: windows-11-arm
             exe: .exe
             artifact_os: windows
             artifact_arch: arm64
             config: --config=windows_arm64
 
     steps:
-      - name: Print All Environment Variables
-        shell: bash
-        run: |
-          env | sort
-          echo ${{ runner.os }} ${{ runner.arch }}
-      - name: Set up prerequisites (Linux-only)
+      - name: Set up (Linux)
         if: runner.os == 'Linux'
         run: |
           dnf -y update
           dnf install -y \
-            curl \
             git \
             gcc-c++ \
             java-21-openjdk \
@@ -91,10 +89,7 @@ jobs:
             unzip \
             which
 
-          # Set up Bazelisk
-          curl -L -o /usr/local/bin/bazelisk https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-$([ "$(uname -m)" = "x86_64" ] && echo amd64 || echo arm64)
-          chmod +x /usr/local/bin/bazelisk
-      - name: Set up MSYS2 (Windows-only)
+      - name: Set up (Windows)
         id: msys2
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
@@ -104,27 +99,46 @@ jobs:
             zip
             unzip
             patch
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up Bazelisk
+        uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-version: '1.31.0'
+
       - name: Checkout bazel
-        shell: bash
-        run: git clone --quiet -b ${{ needs.setup.outputs.bazel_tag }} --config core.autocrlf=false --depth 1 https://github.com/bazelbuild/bazel.git bazel
+        run: git clone --quiet -b "$BAZEL_TAG" --config core.autocrlf=false --depth 1 https://github.com/bazelbuild/bazel.git bazel
+
       - name: Apply patches bazel
         working-directory: bazel
-        shell: bash
-        run: git apply --ignore-whitespace ../patches/*.patch
-      - name: Configure
+        run: git apply ../patches/*.patch
+
+      - name: Configure (Windows)
         if: runner.os == 'Windows'
-        shell: bash
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
-          echo 'BAZEL_SH=${{ steps.msys2.outputs.msys2-location }}/usr/bin/bash.exe' >>"$GITHUB_ENV"
-          echo 'STARTUP_ARG_OUTPUT_USER_ROOT=--output_user_root=C:/_bazel_user_root' >>"$GITHUB_ENV"
-          echo 'BUILD_ARG_FEATURES_STATIC_LINK_MSVCRT=--features=static_link_msvcrt' >>"$GITHUB_ENV"
+          echo "BAZEL_SH=$MSYS2_LOCATION/usr/bin/bash.exe" >>"$GITHUB_ENV"
+          echo 'STARTUP_ARGS=--output_user_root=C:/_bazel_user_root' >>"$GITHUB_ENV"
+          echo 'BUILD_ARGS=--features=static_link_msvcrt' >>"$GITHUB_ENV"
+
       - name: Build
         working-directory: bazel
-        run: bazelisk --batch --nohome_rc --nosystem_rc ${{ env.STARTUP_ARG_OUTPUT_USER_ROOT }} build --verbose_failures --compilation_mode=opt ${{ matrix.config }} --stamp "--embed_label=${{ needs.setup.outputs.jb_bazel_label }}" ${{ env.BUILD_ARG_FEATURES_STATIC_LINK_MSVCRT }} //src:bazel${{ matrix.exe }}
+        run: >
+          bazel --batch --nohome_rc --nosystem_rc $STARTUP_ARGS
+          build --verbose_failures --compilation_mode=opt ${{ matrix.config }} $BUILD_ARGS
+          --stamp "--embed_label=$JB_BAZEL_LABEL" src:bazel${{ matrix.exe }}
+
+      - name: Smoke test
+        run: >
+          bazel/bazel-bin/src/bazel${{ matrix.exe }} --batch --nohome_rc --nosystem_rc $STARTUP_ARGS version
+          | grep -Fx "Build label: $JB_BAZEL_LABEL"
+
       - name: Publish
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bazel-${{ needs.setup.outputs.jb_bazel_version }}-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}${{ matrix.exe }}
           path: ./bazel/bazel-bin/src/bazel${{ matrix.exe }}
+          if-no-files-found: error
