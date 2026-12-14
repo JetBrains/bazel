@@ -1,0 +1,48 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: dawidd6/action-download-artifact@v9
+        with:
+          workflow: on-push.yml
+          workflow_conclusion: success
+          event: push
+          commit: ${{ github.sha }}
+          name: ^bazel-
+          name_is_regexp: true
+          path: artifacts
+
+      - name: Prepare release assets
+        id: assets
+        run: |
+          mkdir release
+          for dir in artifacts/*; do mv "$dir"/* "release/${dir##*/}"; done
+          version="$(ls release | sed -n 's/^bazel-\(.*\)-linux-x86_64$/\1/p')"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.assets.outputs.version }}
+          name: ${{ steps.assets.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release/bazel-${{ steps.assets.outputs.version }}-darwin-arm64
+            release/bazel-${{ steps.assets.outputs.version }}-darwin-x86_64
+            release/bazel-${{ steps.assets.outputs.version }}-linux-arm64
+            release/bazel-${{ steps.assets.outputs.version }}-linux-x86_64
+            release/bazel-${{ steps.assets.outputs.version }}-windows-arm64.exe
+            release/bazel-${{ steps.assets.outputs.version }}-windows-x86_64.exe
